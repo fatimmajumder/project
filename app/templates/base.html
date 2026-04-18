@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{{ settings.app_name if settings is defined else "EvalOps" }}</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+    <script defer src="/static/app.js"></script>
+  </head>
+  <body>
+    <div class="shell">
+      <header class="site-header">
+        <a class="brand" href="/">
+          <span class="brand-mark">EO</span>
+          <span>
+            <strong>EvalOps</strong>
+            <small>Deterministic LLM evaluation operations</small>
+          </span>
+        </a>
+        <nav class="site-nav">
+          <a href="/">Dashboard</a>
+          <a href="/api/suites">API</a>
+        </nav>
+      </header>
+      <main class="layout">
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </body>
+</html>

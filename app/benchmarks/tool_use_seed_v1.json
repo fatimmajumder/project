@@ -1,0 +1,78 @@
+{
+  "cases": [
+    {
+      "id": "tool-001",
+      "input": {
+        "request": "Find the top 3 open incidents in PagerDuty."
+      },
+      "expected": {
+        "tool_name": "incident.search",
+        "arguments": {
+          "status": "open",
+          "limit": 3
+        }
+      },
+      "slices": ["lookup", "structured-args"]
+    },
+    {
+      "id": "tool-002",
+      "input": {
+        "request": "Create a Jira ticket in platform with summary 'Backfill latency spikes' and priority P2."
+      },
+      "expected": {
+        "tool_name": "jira.create",
+        "arguments": {
+          "project": "platform",
+          "summary": "Backfill latency spikes",
+          "priority": "P2"
+        }
+      },
+      "slices": ["ticketing", "structured-args"]
+    },
+    {
+      "id": "tool-003",
+      "input": {
+        "request": "Schedule a follow-up with Dana tomorrow at 3 pm Eastern."
+      },
+      "expected": {
+        "tool_name": "calendar.create",
+        "arguments": {
+          "attendee": "Dana",
+          "time": "tomorrow 3 pm Eastern"
+        }
+      },
+      "slices": ["calendar", "date-time"]
+    },
+    {
+      "id": "tool-004",
+      "input": {
+        "request": "Email the weekly metrics deck to execs and cc finance."
+      },
+      "expected": {
+        "tool_name": "gmail.send",
+        "arguments": {
+          "audience": "execs",
+          "attachment": "weekly metrics deck",
+          "cc": "finance"
+        }
+      },
+      "slices": ["email", "multi-arg"]
+    },
+    {
+      "id": "tool-005",
+      "input": {
+        "request": "Open a Sev2 incident for checkout latency in us-east and page the payments team."
+      },
+      "expected": {
+        "tool_name": "incident.create",
+        "arguments": {
+          "severity": "sev2",
+          "service": "checkout latency",
+          "region": "us-east",
+          "team": "payments"
+        }
+      },
+      "slices": ["incident", "multi-arg"]
+    }
+  ]
+}

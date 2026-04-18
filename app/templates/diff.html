@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block content %}
+  <section class="grid grid-2">
+    <article class="card">
+      <div class="card-header">
+        <div>
+          <p class="eyebrow">Run diff</p>
+          <h1>{{ baseline.label or baseline.id[:8] }} → {{ candidate.label or candidate.id[:8] }}</h1>
+        </div>
+      </div>
+      <p>Baseline <a href="/runs/{{ baseline.id }}">{{ baseline.id[:8] }}</a> vs candidate <a href="/runs/{{ candidate.id }}">{{ candidate.id[:8] }}</a>.</p>
+      <p>Primary metric: <strong>{{ diff.primary_metric }}</strong></p>
+    </article>
+
+    <article class="card accent">
+      <div class="card-header">
+        <h2>Regression Lens</h2>
+        <p>The diff focuses on whole-run deltas, slice regressions, and case-level movement.</p>
+      </div>
+    </article>
+  </section>
+
+  <section class="grid grid-2">
+    <article class="card">
+      <div class="card-header">
+        <h2>Metric Deltas</h2>
+        <p>Headline metrics make it easy to spot broad movement before drilling into slices.</p>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Metric</th>
+              <th>Baseline</th>
+              <th>Candidate</th>
+              <th>Delta</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in diff.metric_deltas %}
+              <tr>
+                <td>{{ item.metric }}</td>
+                <td>{{ item.baseline }}</td>
+                <td>{{ item.candidate }}</td>
+                <td class="{% if item.delta < 0 %}negative{% elif item.delta > 0 %}positive{% endif %}">{{ item.delta }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="card-header">
+        <h2>Slice Regressions</h2>
+        <p>Slices are flagged when the candidate drops meaningfully below the baseline.</p>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Slice</th>
+              <th>Count</th>
+              <th>Baseline</th>
+              <th>Candidate</th>
+              <th>Delta</th>
+              <th>Severity</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in diff.slice_regressions %}
+              <tr>
+                <td>{{ item.slice_name }}</td>
+                <td>{{ item.count }}</td>
+                <td>{{ item.baseline }}</td>
+                <td>{{ item.candidate }}</td>
+                <td class="negative">{{ item.delta }}</td>
+                <td>{{ item.severity }}</td>
+              </tr>
+            {% else %}
+              <tr>
+                <td colspan="6">No slice regressions detected.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </article>
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <h2>Changed Cases</h2>
+      <p>Case-level movement helps connect aggregate regressions back to concrete examples.</p>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Case</th>
+            <th>Baseline score</th>
+            <th>Candidate score</th>
+            <th>Delta</th>
+            <th>Baseline status</th>
+            <th>Candidate status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in diff.changed_cases %}
+            <tr>
+              <td>{{ item.case_id }}</td>
+              <td>{{ item.baseline_score }}</td>
+              <td>{{ item.candidate_score }}</td>
+              <td class="{% if item.delta < 0 %}negative{% elif item.delta > 0 %}positive{% endif %}">{{ item.delta }}</td>
+              <td>{{ item.baseline_status }}</td>
+              <td>{{ item.candidate_status }}</td>
+            </tr>
+          {% else %}
+            <tr>
+              <td colspan="6">No per-case changes detected.</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% endblock %}

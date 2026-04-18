@@ -1,0 +1,117 @@
+{
+  "cases": [
+    {
+      "id": "retrieval-001",
+      "input": {
+        "question": "Which region stores audit logs by default for Atlas Search Cloud?",
+        "documents": [
+          {
+            "id": "atlas_search_overview",
+            "title": "Atlas Search Overview",
+            "text": "Atlas Search Cloud serves product-search traffic and provides managed indexing for product teams."
+          },
+          {
+            "id": "atlas_search_ops",
+            "title": "Atlas Search Operations",
+            "text": "Atlas Search Cloud stores audit logs in us-east-1 by default. Disaster recovery replicas live in us-west-2."
+          },
+          {
+            "id": "atlas_search_billing",
+            "title": "Atlas Search Billing",
+            "text": "Enterprise plans retain logs for 90 days and include support for audit exports."
+          }
+        ]
+      },
+      "expected": {
+        "supporting_docs": ["atlas_search_ops"],
+        "answer": "us-east-1"
+      },
+      "slices": ["single-hop", "configuration"]
+    },
+    {
+      "id": "retrieval-002",
+      "input": {
+        "question": "Which on-call rotation should page if retail experiments ingestion is failing?",
+        "documents": [
+          {
+            "id": "retail_experiments",
+            "title": "Retail Experiments Service",
+            "text": "Retail experiments rely on the feature ingestion pipeline for assignment state and guardrail telemetry.",
+            "links": ["feature_ingestion"]
+          },
+          {
+            "id": "feature_ingestion",
+            "title": "Feature Ingestion Pipeline",
+            "text": "The feature ingestion pipeline pages ranking-oncall when freshness SLOs are missed."
+          },
+          {
+            "id": "checkout_service",
+            "title": "Checkout Service",
+            "text": "The checkout service pages payments-oncall when checkout latency breaches the Sev2 threshold."
+          }
+        ]
+      },
+      "expected": {
+        "supporting_docs": ["retail_experiments", "feature_ingestion"],
+        "answer": "ranking-oncall"
+      },
+      "slices": ["multi-hop", "incident-response"]
+    },
+    {
+      "id": "retrieval-003",
+      "input": {
+        "question": "What is the rollback window for the document reranker release?",
+        "documents": [
+          {
+            "id": "release_checklist",
+            "title": "Document Reranker Release Checklist",
+            "text": "Before each deploy the release owner confirms alert routing, staged canary coverage, sample traces, and pager readiness for at least two regions. Rollbacks are permitted for 30 minutes after deploy as long as the shadow index remains warm and no schema migration has started."
+          },
+          {
+            "id": "release_notes",
+            "title": "Document Reranker Release Notes",
+            "text": "The document reranker release shipped on Tuesday after a successful canary window."
+          },
+          {
+            "id": "operations_handbook",
+            "title": "Search Operations Handbook",
+            "text": "Rollback procedures live in the operations handbook and require a signed deploy record."
+          }
+        ]
+      },
+      "expected": {
+        "supporting_docs": ["release_checklist"],
+        "answer": "30 minutes"
+      },
+      "slices": ["long-context", "change-management"]
+    },
+    {
+      "id": "retrieval-004",
+      "input": {
+        "question": "Which queue feeds the billing exporter?",
+        "documents": [
+          {
+            "id": "billing_exporter",
+            "title": "Billing Exporter",
+            "text": "The billing exporter consumes events from ledger-events and writes snapshots to the warehouse."
+          },
+          {
+            "id": "analytics_exporter",
+            "title": "Analytics Exporter",
+            "text": "The analytics exporter consumes events from clickstream-events and powers product dashboards."
+          },
+          {
+            "id": "exporter_overview",
+            "title": "Exporter Overview",
+            "text": "Exporter jobs fan out queue-backed work into downstream systems."
+          }
+        ]
+      },
+      "expected": {
+        "supporting_docs": ["billing_exporter"],
+        "answer": "ledger-events"
+      },
+      "slices": ["entity-disambiguation", "single-hop"]
+    }
+  ]
+}

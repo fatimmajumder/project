@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+{% block content %}
+  <section class="grid grid-2">
+    <article class="card">
+      <div class="card-header">
+        <div>
+          <p class="eyebrow">Run detail</p>
+          <h1>{{ run.label or run.id }}</h1>
+        </div>
+        <span class="badge status-{{ run.status }}">{{ run.status }}</span>
+      </div>
+      <div class="stack compact">
+        <p><strong>Suite:</strong> {{ run.suite_name }}@{{ run.suite_version }}</p>
+        <p><strong>Executor:</strong> {{ run.executor_name }}@{{ run.executor_version }}</p>
+        <p><strong>Primary metric:</strong> {{ run.primary_metric }}</p>
+        <p><strong>Progress:</strong> {{ run.completed_cases }} / {{ run.total_cases }} cases</p>
+        <p><strong>Config fingerprint:</strong> <code>{{ run.config_fingerprint }}</code></p>
+        <p><strong>Dataset fingerprint:</strong> <code>{{ run.dataset_fingerprint }}</code></p>
+        {% if run.replay_of_run_id %}
+          <p><strong>Replay of:</strong> <a href="/runs/{{ run.replay_of_run_id }}">{{ run.replay_of_run_id[:8] }}</a></p>
+        {% endif %}
+      </div>
+      <div class="actions">
+        <form method="post" action="/runs/{{ run.id }}/replay">
+          <button type="submit">Replay run</button>
+        </form>
+        {% if comparison_candidates %}
+          <form method="get" action="/diff" class="inline-form">
+            <input type="hidden" name="candidate_id" value="{{ run.id }}" />
+            <select name="baseline_id">
+              {% for candidate in comparison_candidates %}
+                <option value="{{ candidate.id }}">{{ candidate.label or candidate.id[:8] }} • {{ candidate.executor_version }}</option>
+              {% endfor %}
+            </select>
+            <button type="submit">Compare</button>
+          </form>
+        {% endif %}
+      </div>
+    </article>
+
+    <article class="card accent">
+      <div class="card-header">
+        <h2>Lineage</h2>
+        <p>Replays stay attached to their lineage root so run history remains navigable.</p>
+      </div>
+      <div class="stack compact">
+        {% for item in lineage_runs %}
+          <a class="lineage-link {% if item.id == run.id %}lineage-active{% endif %}" href="/runs/{{ item.id }}">
+            <span>{{ item.label or item.id[:8] }}</span>
+            <small>{{ item.executor_version }} • {{ item.status }}</small>
+          </a>
+        {% endfor %}
+      </div>
+    </article>
+  </section>
+
+  <section class="grid grid-3">
+    {% if run.summary %}
+      {% for metric, value in run.summary.metrics.items() %}
+        <article class="metric-card">
+          <span>{{ metric }}</span>
+          <strong>{{ value }}</strong>
+        </article>
+      {% endfor %}
+    {% else %}
+      <article class="metric-card">
+        <span>Summary</span>
+        <strong>Pending</strong>
+      </article>
+    {% endif %}
+  </section>
+
+  <section class="grid grid-2">
+    <article class="card">
+      <div class="card-header">
+        <h2>Slice Metrics</h2>
+        <p>Regression analysis is anchored on per-slice aggregate metrics rather than only headline score.</p>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Slice</th>
+              <th>Count</th>
+              <th>{{ run.primary_metric }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% if run.summary %}
+              {% for slice_name, payload in run.summary.slices.items() %}
+                <tr>
+                  <td>{{ slice_name }}</td>
+                  <td>{{ payload.count }}</td>
+                  <td>{{ payload.metrics.get(run.primary_metric, "-") }}</td>
+                </tr>
+              {% endfor %}
+            {% else %}
+              <tr>
+                <td colspan="3">Slice metrics will appear after the worker completes.</td>
+              </tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="card-header">
+        <h2>Artifacts</h2>
+        <p>Artifacts are stored per run and per case to support auditability and replay.</p>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Scope</th>
+              <th>Path</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for artifact in run.artifacts %}
+              <tr>
+                <td>{{ artifact.name }}</td>
+                <td>{{ artifact.scope }}</td>
+                <td><code>{{ artifact.path }}</code></td>
+              </tr>
+            {% else %}
+              <tr>
+                <td colspan="3">Artifacts will appear as execution progresses.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </article>
+  </section>
+
+  <section class="card" data-run-status="{{ run.status }}" data-poll-ms="{{ settings.dashboard_poll_interval_ms }}">
+    <div class="card-header">
+      <h2>Case Results</h2>
+      <p>Per-case records capture cache hits, attempts, metrics, and artifact paths.</p>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Case</th>
+            <th>Slices</th>
+            <th>Status</th>
+            <th>{{ run.primary_metric }}</th>
+            <th>Cached</th>
+            <th>Attempts</th>
+            <th>Artifact</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for case in run.cases %}
+            <tr>
+              <td>{{ case.case_id }}</td>
+              <td>{{ case.slices | join(", ") }}</td>
+              <td><span class="badge status-{{ case.status }}">{{ case.status }}</span></td>
+              <td>{{ case.metrics.get(run.primary_metric, "-") }}</td>
+              <td>{{ "yes" if case.cached else "no" }}</td>
+              <td>{{ case.attempts }}</td>
+              <td><code>{{ case.artifact_path or "-" }}</code></td>
+            </tr>
+          {% else %}
+            <tr>
+              <td colspan="7">No case results yet.</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% endblock %}

@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block content %}
+  <section class="hero">
+    <div>
+      <p class="eyebrow">Flagship portfolio project</p>
+      <h1>Versioned eval runs, deterministic replay, and regression-aware benchmarking.</h1>
+      <p class="lede">
+        EvalOps keeps run configs reproducible, executes jobs asynchronously with retries and caching,
+        stores artifacts and lineage, and surfaces slice-level regressions without a heavy frontend stack.
+      </p>
+    </div>
+  </section>
+
+  <section class="grid grid-2">
+    <article class="card">
+      <div class="card-header">
+        <h2>Create Run</h2>
+        <p>Use the built-in retrieval, safety, and tool-use seed suites to compare executor versions.</p>
+      </div>
+      <form class="stack" method="post" action="/runs" data-suite-form>
+        <label>
+          <span>Label</span>
+          <input type="text" name="label" placeholder="candidate-tool-router" />
+        </label>
+        <label>
+          <span>Suite</span>
+          <select name="suite_name" id="suite_name" data-suite-select>
+            {% for suite in suites %}
+              <option value="{{ suite.name }}">{{ suite.name }} ({{ suite.version }})</option>
+            {% endfor %}
+          </select>
+        </label>
+        <input type="hidden" name="suite_version" id="suite_version" value="{{ suites[0].version }}" />
+        <label>
+          <span>Executor</span>
+          <input type="text" name="executor_name" id="executor_name" value="{{ suites[0].executor_name }}" readonly />
+        </label>
+        <label>
+          <span>Executor version</span>
+          <select name="executor_version" id="executor_version"></select>
+        </label>
+        <label>
+          <span>Parameters (JSON)</span>
+          <textarea name="parameters_json" rows="4">{}</textarea>
+        </label>
+        <div class="inline-grid">
+          <label>
+            <span>Seed</span>
+            <input type="number" name="seed" value="7" />
+          </label>
+          <label>
+            <span>Concurrency</span>
+            <input type="number" name="concurrency" value="4" min="1" />
+          </label>
+          <label>
+            <span>Max retries</span>
+            <input type="number" name="max_retries" value="2" min="0" />
+          </label>
+        </div>
+        <label class="checkbox">
+          <input type="checkbox" name="cache_enabled" checked />
+          <span>Enable deterministic case cache</span>
+        </label>
+        <button type="submit">Queue run</button>
+      </form>
+    </article>
+
+    <article class="card accent">
+      <div class="card-header">
+        <h2>Seed Suites</h2>
+        <p>Each suite is deliberately small but exposes clear regression signals and slice coverage.</p>
+      </div>
+      <div class="stack compact">
+        {% for suite in suites %}
+          <div class="suite">
+            <div>
+              <strong>{{ suite.name }}</strong>
+              <span class="pill">{{ suite.primary_metric }}</span>
+            </div>
+            <p>{{ suite.description }}</p>
+            <small>{{ suite.case_count }} cases • executor {{ suite.executor_name }}</small>
+          </div>
+        {% endfor %}
+      </div>
+    </article>
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <h2>Recent Runs</h2>
+      <p>Runs are immutable, version-tagged, and link back to their lineage root for replay and comparison.</p>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Run</th>
+            <th>Suite</th>
+            <th>Executor</th>
+            <th>Status</th>
+            <th>Primary score</th>
+            <th>Cache hits</th>
+            <th>Created</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for run in runs %}
+            <tr>
+              <td><a href="/runs/{{ run.id }}">{{ run.label or run.id[:8] }}</a></td>
+              <td>{{ run.suite_name }}</td>
+              <td>{{ run.executor_name }}@{{ run.executor_version }}</td>
+              <td><span class="badge status-{{ run.status }}">{{ run.status }}</span></td>
+              <td>{{ run.summary.primary_score if run.summary else "-" }}</td>
+              <td>{{ run.cache_hits }}</td>
+              <td>{{ run.created_at.strftime("%Y-%m-%d %H:%M:%S") }}</td>
+            </tr>
+          {% else %}
+            <tr>
+              <td colspan="7">No runs yet. Queue a baseline and a candidate run to unlock diffs.</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <script id="suite-data" type="application/json">{{ suites | tojson }}</script>
+{% endblock %}
